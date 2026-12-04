@@ -37,8 +37,8 @@ check "the file is still valid JSON" 0 \
   "$(python3 -m json.tool "$home/settings.json" > /dev/null 2>&1; echo $?)"
 check "one entry that posts to ctxscope" 1 \
   "$(grep -c 'ctxscope/hook' "$home/settings.json")"
-check "one entry that starts ctxscope" 1 \
-  "$(grep -c 'ctxscope://wake' "$home/settings.json")"
+check "nothing that starts ctxscope" 0 \
+  "$(grep -c 'SessionStart' "$home/settings.json")"
 check "the settings file keeps its mode" 600 "$(stat -f %Lp "$home/settings.json")"
 check "the backup is never wider" 600 "$(stat -f %Lp "$home/settings.json.ctxscope-backup")"
 check "the backup is the original" same \
@@ -52,7 +52,7 @@ check "the skill is installed" yes \
   || { echo "FAIL  connecting twice"; fail=1; }
 
 "$cli" doctor --claude-home "$home" > "$home/doctor.txt" 2>&1
-grep -q "hooks          2 of 2 events, port" "$home/doctor.txt" \
+grep -q "hooks          1 of 1 events, port" "$home/doctor.txt" \
   && echo "ok    doctor sees the hooks" \
   || { echo "FAIL  doctor: $(cat "$home/doctor.txt")"; fail=1; }
 

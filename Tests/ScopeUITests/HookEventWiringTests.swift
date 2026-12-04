@@ -134,9 +134,8 @@ struct HookEventWiringTests {
     let model = await model(focus: nil)
     #expect(parse("ctxscope://show?session=older") == .show(session: "older"))
     #expect(parse("ctxscope://show") == .show(session: nil))
-    #expect(parse("ctxscope://wake") == .wake)
-    #expect(parse("ctxscope:wake") == .wake)
-    #expect(parse(ScopeURL.wake) == .wake)
+    #expect(parse("ctxscope:show") == .show(session: nil))
+    #expect(parse("ctxscope://wake") == nil)
     #expect(parse("ctxscope://open") == nil)
     #expect(parse("https://example.com/show") == nil)
     #expect(ScopeURL.show(session: "a b") == "ctxscope://show")
@@ -149,10 +148,6 @@ struct HookEventWiringTests {
     #expect(model.recording?.sessionID == "older")
 
     model.open(try #require(parse("ctxscope://show")))
-    await model.settle()
-    #expect(model.list.focused == "newer")
-
-    model.open(.wake)
     await model.settle()
     #expect(model.list.focused == "newer")
   }

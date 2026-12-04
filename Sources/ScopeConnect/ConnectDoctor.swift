@@ -11,12 +11,12 @@ package struct ConnectReport: Sendable {
   package let failure: String?
 
   package var events: [String] {
-    HookWiring.allEvents.filter { status?.events.contains($0) ?? false }
+    HookWiring.events.filter { status?.events.contains($0) ?? false }
   }
 
   package var missing: [String] {
     guard status?.isConnected == true else { return [] }
-    return HookWiring.allEvents.filter { !events.contains($0) }
+    return HookWiring.events.filter { !events.contains($0) }
   }
 
   package var lines: [String] {
@@ -28,7 +28,7 @@ package struct ConnectReport: Sendable {
       let listed = Set(status.ports).sorted().map(String.init).joined(separator: ", ")
       let reached = status.port.map { "port \($0)" } ?? "ports \(listed)"
       lines.append(
-        "hooks          \(events.count) of \(HookWiring.allEvents.count) events, \(reached)")
+        "hooks          \(events.count) of \(HookWiring.events.count) events, \(reached)")
       if !missing.isEmpty { lines.append("missing        \(missing.joined(separator: ", "))") }
       if let retired = status.retired.isEmpty ? nil : status.retired {
         lines.append(

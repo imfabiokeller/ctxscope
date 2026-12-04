@@ -20,13 +20,12 @@ enum Diagnostics {
   }
 
   // Prints event kinds and session ids only, never transcript text.
-  static func printHooksIfAsked(_ hooks: HookListener, isOff: Bool) {
+  static func printHooksIfAsked(_ hooks: HookListener) {
     guard CommandLine.arguments.contains(hooksFlag) else { return }
     guard let port = hooks.port else {
       say("hooks     no port could be bound")
       exit(1)
     }
-    say("power     \(isOff ? "off" : "on")")
     say("hooks     listening on 127.0.0.1:\(port)")
     let previous = hooks.onEvent
     hooks.onEvent = { event in
@@ -43,7 +42,6 @@ enum Diagnostics {
     guard CommandLine.arguments.contains(hooksFlag) else { return }
     switch action {
     case .show(let session): say("url       show session \(session ?? "active")")
-    case .wake: say("url       wake")
     case nil: say("url       ignored \(url)")
     }
   }

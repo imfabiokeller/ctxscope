@@ -219,28 +219,6 @@ struct SettingsCorpusTests {
     #expect(try SettingsEdit.disconnected(again, original: original) == original, "\(name)")
   }
 
-  @Test("a file with only some of our entries is filled in, not doubled")
-  func partiallyConnected() throws {
-    let original = Data("{\n  \"model\": \"opus\"\n}\n".utf8)
-    var half = String(
-      decoding: try SettingsEdit.connected(original, port: Self.port), as: UTF8.self)
-    for event in [HookWiring.events[0]] {
-      let start = half.range(of: "    \"\(event)\": [")
-      guard let start else { continue }
-      let end =
-        half.range(of: "    ],\n", range: start.upperBound..<half.endIndex)
-        ?? half.range(of: "    ]\n", range: start.upperBound..<half.endIndex)
-      guard let end else { continue }
-      half.removeSubrange(start.lowerBound..<end.upperBound)
-    }
-    let data = Data(half.utf8)
-    #expect(try SettingsEdit.installedEvents(data).count == HookWiring.allEvents.count - 1)
-    let filled = try SettingsEdit.connected(data, port: Self.port)
-    #expect(try SettingsEdit.installedPorts(filled).count == HookWiring.events.count)
-    #expect(try SettingsEdit.installedEvents(filled) == Set(HookWiring.allEvents))
-    #expect(try SettingsEdit.disconnected(filled, original: original) == original)
-  }
-
   @Test("somebody else's http hook on our path is theirs")
   func foreignHTTPHook() throws {
     // ctxscope writes 127.0.0.1, so a `localhost` entry is not its own.

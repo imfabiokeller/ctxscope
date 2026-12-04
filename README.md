@@ -111,9 +111,10 @@ ctxscope-<version>.zip.sha256` checks the download.
 ### 2. Connect it to Claude Code
 
 Click the menu bar meter, then **… > Connect**. ctxscope shows you the exact
-change before writing anything: two small hook entries in
+change before writing anything: one small hook entry in
 `~/.claude/settings.json`, so that Claude Code tells ctxscope when a session
-starts and ends, and a `/ctxscope` skill in `~/.claude/skills/ctxscope`.
+ends, and a `/ctxscope` skill in `~/.claude/skills/ctxscope`. ctxscope only
+runs when you open it or type `/ctxscope`.
 **Disconnect** takes both out again, byte for byte.
 
 The skill runs a single command, `open ctxscope://...`, and carries its own

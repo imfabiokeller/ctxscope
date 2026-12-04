@@ -164,26 +164,19 @@ struct ConnectServiceTests {
 
     try connect.apply(try connect.plan(.connect(port: 45999)))
     #expect(try connect.status().needsReconnect(listening: 45999) == false)
-
-    let current = try #require(try files.data(at: Self.home.settings))
-    let old = String(decoding: current, as: UTF8.self)
-      .replacingOccurrences(of: HookWiring.wakeCommand, with: "open -g ctxscope://wake || true")
-    try files.write(Data(old.utf8), to: Self.home.settings)
-    #expect(try connect.status().hasStaleWake)
-    #expect(try connect.status().needsReconnect(listening: 45999))
-    try connect.apply(try connect.plan(.connect(port: 45999)))
-    #expect(try connect.status().needsReconnect(listening: 45999) == false)
   }
 
   @Test("status reports a half written state")
   func partial() throws {
     var text = "{\n  \"hooks\": {\n"
     text += "    \"SessionEnd\": [{\"hooks\": [{\"type\": \"http\", "
-    text += "\"url\": \"http://127.0.0.1:45871/ctxscope/hook\"}]}]\n  }\n}\n"
+    text += "\"url\": \"http://127.0.0.1:45871/ctxscope/hook\"}]}, {\"hooks\": "
+    text += "[{\"type\": \"http\", \"url\": \"http://127.0.0.1:45999/ctxscope/hook\"}]}]\n"
+    text += "  }\n}\n"
     let files = MemoryFiles([Self.home.settings.path: Data(text.utf8)])
     let status = try service(files).status()
     #expect(status.isConnected)
-    #expect(status.isPartial, "the entry that starts ctxscope is not there")
+    #expect(status.isPartial, "the entries post to two ports")
     #expect(status.events == ["SessionEnd"])
     #expect(status.retired.isEmpty)
     #expect(status.needsReconnect(listening: 45871))

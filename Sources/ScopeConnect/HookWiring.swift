@@ -23,27 +23,10 @@ package enum HookWiring {
 
   package static let events = ["SessionEnd"]
 
-  // `SessionStart` runs only `command` and `mcp_tool` hooks, so wake is a command.
-  package static let wakeEvent = "SessionStart"
-
-  package static var allEvents: [String] { events + [wakeEvent] }
-
-  // No `compact`: it fires inside a running session and would undo a power
-  // control somebody just pressed.
-  package static let wakeMatcher = "startup|resume|clear|fork"
-
-  // `open` passes arguments only when it launches the app, so a running
-  // ctxscope never sees this flag.
-  package static let wokenFlag = "--woken"
-
-  // `|| true`: a missing ctxscope is not something a session should report.
-  package static var wakeCommand: String {
-    "open -g \(ScopeURL.wake) --args \(wokenFlag) || true"
-  }
-
-  // Not enforced while `async` is true; it applies to a Claude Code that does
-  // not know `async`.
-  package static let wakeTimeout = 5
+  // An older ctxscope wrote a `SessionStart` command that started the app with
+  // every session. It is still recognised so connect and disconnect take it out.
+  package static let retiredWake = "ctxscope://wake"
+  package static let retiredWokenFlag = "--woken"
 
   // The shortest the format takes; only reached when ctxscope is not running.
   package static let timeout = 1
@@ -89,7 +72,7 @@ package enum HookWiring {
     guard handler["type"]?.text == "command", let command = handler["command"]?.text else {
       return false
     }
-    return command.contains(ScopeURL.wake)
+    return command.contains(retiredWake)
   }
 
   package static func isOurs(group: JSONSpan) -> Bool {
@@ -115,37 +98,16 @@ package enum HookWiring {
     ].joined(separator: layout.breakLine)
   }
 
-  package static func wakeGroup(indent: String, layout: Layout) -> String {
+  package static func array(port: UInt16, indent: String, layout: Layout) -> String {
     let one = indent + layout.unit
-    let two = one + layout.unit
-    let three = two + layout.unit
-    return [
-      "{",
-      one + "\"matcher\": \"\(wakeMatcher)\",",
-      one + "\"hooks\": [",
-      two + "{",
-      three + "\"type\": \"command\",",
-      three + "\"command\": \"\(wakeCommand)\",",
-      three + "\"async\": true,",
-      three + "\"timeout\": \(wakeTimeout)",
-      two + "}",
-      one + "]",
-      indent + "}",
-    ].joined(separator: layout.breakLine)
-  }
-
-  package static func array(event: String, port: UInt16, indent: String, layout: Layout) -> String {
-    let one = indent + layout.unit
-    let only =
-      event == wakeEvent
-      ? wakeGroup(indent: one, layout: layout) : group(port: port, indent: one, layout: layout)
-    return "[" + layout.breakLine + one + only + layout.breakLine + indent + "]"
+    return "[" + layout.breakLine + one + group(port: port, indent: one, layout: layout)
+      + layout.breakLine + indent + "]"
   }
 
   package static func hooksObject(port: UInt16, indent: String, layout: Layout) -> String {
     let one = indent + layout.unit
-    let entries = allEvents.map { event in
-      one + "\"\(event)\": " + array(event: event, port: port, indent: one, layout: layout)
+    let entries = events.map { event in
+      one + "\"\(event)\": " + array(port: port, indent: one, layout: layout)
     }
     return "{" + layout.breakLine + entries.joined(separator: "," + layout.breakLine)
       + layout.breakLine + indent + "}"

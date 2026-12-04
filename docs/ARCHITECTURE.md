@@ -170,13 +170,14 @@ tested against fixtures and synthetic lanes.
 
 Connect is optional: past sessions can always be opened without it. It is
 done from the menu bar panel (**… > Connect**) or `ctxscope-cli connect`, and
-it writes two hook entries into `~/.claude/settings.json` plus one skill.
+it writes one hook entry into `~/.claude/settings.json` plus one skill.
+Nothing it writes starts ctxscope: only a person does, by opening the app or
+running `/ctxscope`.
 
 | Piece | What it is |
 |---|---|
-| `SessionStart` command hook | `open -g ctxscope://wake --args --woken \|\| true`, async, matcher `startup\|resume\|clear\|fork`. Starts ctxscope in the background when a session starts. It never turns on an instrument that was turned off, and it skips compactions. |
 | `SessionEnd` HTTP hook | Posts to `http://127.0.0.1:<port>/ctxscope/hook` with a 1 second timeout, so a session that ends is marked ended at once instead of after the idle window. |
-| `~/.claude/skills/ctxscope/SKILL.md` | Makes `/ctxscope` open `ctxscope://show?session=${CLAUDE_SESSION_ID}`, which focuses that session and opens the window. `disable-model-invocation: true`, `allowed-tools: Bash(open *)`. |
+| `~/.claude/skills/ctxscope/SKILL.md` | Makes `/ctxscope` open `ctxscope://show?session=${CLAUDE_SESSION_ID}`, which starts ctxscope if it is not running, focuses that session and opens the window. `disable-model-invocation: true`, `allowed-tools: Bash(open *)`. |
 
 How it stays safe:
 
@@ -222,8 +223,8 @@ treats as a non-blocking error.
   seconds (`Liveness`), dropped by one cancellable wait re-armed on each
   write, or at once when `SessionEnd` arrives.
 - **Power.** Off means the menu bar item is gone and nothing is read; the
-  listener keeps answering. Opening the app or `/ctxscope` turns it on; a
-  session starting never does (`PowerStore`).
+  listener keeps answering. Opening the app or `/ctxscope` turns it on
+  (`Power`). Off lasts until then or until ctxscope quits.
 
 ## Menu bar item and panel
 
