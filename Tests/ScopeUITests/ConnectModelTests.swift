@@ -145,9 +145,11 @@ struct ConnectModelTests {
   func partial() throws {
     let home = try temporary()
     defer { try? FileManager.default.removeItem(at: home.root) }
-    // One of the two entries, as a write that stopped halfway leaves it.
+    // Two entries posting to two ports, as a port change that stopped halfway leaves it.
     var text = "{\n  \"hooks\": {\n    \"SessionEnd\": [{\"hooks\": [{\"type\": \"http\", "
-    text += "\"url\": \"http://127.0.0.1:45871/ctxscope/hook\"}]}]\n  }\n}\n"
+    text += "\"url\": \"http://127.0.0.1:45871/ctxscope/hook\"}]}, {\"hooks\": "
+    text += "[{\"type\": \"http\", \"url\": \"http://127.0.0.1:45999/ctxscope/hook\"}]}]\n"
+    text += "  }\n}\n"
     try Data(text.utf8).write(to: home.settings)
     let model = ConnectModel(home: home, listening: 45871)
     #expect(model.hooks == .partial)
@@ -168,7 +170,7 @@ struct ConnectModelTests {
       text += "\"url\": \"http://127.0.0.1:45871/ctxscope/hook\"}]}],\n"
     }
     text += "    \"SessionStart\": [{\"matcher\": \"startup|resume|clear|fork\", \"hooks\": "
-    text += "[{\"type\": \"command\", \"command\": \"\(HookWiring.wakeCommand)\"}]}]\n  }\n}\n"
+    text += "[{\"type\": \"command\", \"command\": \"open -g ctxscope://wake\"}]}]\n  }\n}\n"
     try Data(text.utf8).write(to: home.settings)
 
     let model = ConnectModel(home: home, listening: 45871)
@@ -180,9 +182,10 @@ struct ConnectModelTests {
     #expect(model.hooks == .on(port: 45871))
     #expect(!model.needsReconnect)
     let written = try #require(try? Data(contentsOf: home.settings))
-    #expect(try SettingsEdit.installedEvents(written) == Set(HookWiring.allEvents))
+    #expect(try SettingsEdit.installedEvents(written) == Set(HookWiring.events))
     let text2 = String(decoding: written, as: UTF8.self)
     #expect(!text2.contains("UserPromptSubmit"))
     #expect(!text2.contains("\"Stop\""))
+    #expect(!text2.contains("SessionStart"))
   }
 }

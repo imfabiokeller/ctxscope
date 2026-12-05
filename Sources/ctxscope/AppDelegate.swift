@@ -13,7 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private var appearanceToken: (any Cancellable)?
   private let hooks = HookListener()
   private var connect: ConnectWindowController?
-  private let power = Power(store: PowerStore(defaults: Defaults.store()))
+  private let power = Power()
   private let focus = FocusStore(defaults: Defaults.store())
   private let shortcut: any HotkeyRegistrar = CarbonHotkey()
 
@@ -29,13 +29,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     power.onOff = { [weak self] in self?.turnedOff() }
     power.onOn = { [weak self] in self?.turnedOn() }
     model.onFocusChanged = { [weak self] session in self?.focus.set(session) }
-    Launch.begin(model: model, focus: focus.session, isOff: power.isOff)
+    Launch.begin(model: model, focus: focus.session)
     startHooks()
     status.onOpenWindow = { [weak self] in self?.showWindow() }
     status.onConnect = { [weak self] in self?.showConnect() }
     status.onTurnOff = { [weak self] in self?.turnOff() }
     status.hooksNote = { [weak self] in self?.hooksNote() }
-    if !power.isOff { status.start() }
+    status.start()
     watchModel()
     hotkey()
     if Launch.opensWindow() { showWindow() }
@@ -75,7 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let wanted = (try? ConnectService(home: .real()).status())?.port
     Task { @MainActor in
       await hooks.start(preferring: wanted)
-      Diagnostics.printHooksIfAsked(hooks, isOff: power.isOff)
+      Diagnostics.printHooksIfAsked(hooks)
     }
   }
 
@@ -84,15 +84,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       let action = ScopeURL.parse(url)
       Diagnostics.sayURL(url, action: action)
       guard let action else { continue }
-      switch action {
-      // Wake only brings the process up; an off ctxscope stays off.
-      case .wake: break
-      case .show:
-        // On first: a stopped model reads nothing.
-        turnOn()
-        model.open(action)
-        showWindow()
-      }
+      // On first: a stopped model reads nothing.
+      turnOn()
+      model.open(action)
+      showWindow()
     }
   }
 

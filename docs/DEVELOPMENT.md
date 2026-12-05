@@ -92,14 +92,13 @@ for committing either.
 
 ## Integration checks
 
-None of them touches `~/.claude`. The two hook checks launch a bundled build
-and refuse to run while any ctxscope is up.
+None of them touches `~/.claude`. The hook check launches a bundled build
+and refuses to run while any ctxscope is up.
 
 | Script | What it checks |
 |---|---|
 | `scripts/connect-cli.sh` | `ctxscope-cli connect`, `doctor` and `disconnect` against a temporary home |
 | `scripts/hook-roundtrip.sh` | hook payloads posted to the app's listener, and the `/ctxscope` URL, end to end, without touching any settings file |
-| `scripts/wake-timing.sh` | how long the session start hook's command takes, with ctxscope running and not |
 
 ## The demo session
 

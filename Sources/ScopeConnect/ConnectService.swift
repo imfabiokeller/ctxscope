@@ -16,7 +16,6 @@ package struct ConnectService {
     package let skill: InstalledSkill
     package let hasBackup: Bool
     package let blocked: String?
-    package let hasStaleWake: Bool
 
     package var hasSkill: Bool { skill != .none }
 
@@ -28,14 +27,14 @@ package struct ConnectService {
     package var isConnected: Bool { !ports.isEmpty }
 
     package func needsReconnect(listening: UInt16?) -> Bool {
-      isConnected && (isPartial || hasStaleWake || port != listening)
+      isConnected && (isPartial || port != listening)
     }
     package var isPartial: Bool {
-      isConnected && (events != Set(HookWiring.allEvents) || port == nil)
+      isConnected && (events != Set(HookWiring.events) || port == nil)
     }
 
     package var retired: [String] {
-      events.subtracting(HookWiring.allEvents).sorted()
+      events.subtracting(HookWiring.events).sorted()
     }
   }
 
@@ -88,8 +87,7 @@ package struct ConnectService {
       hasBackup: files.exists(home.backup),
       blocked: settings.flatMap {
         HookWiring.blocker(in: $0, port: try? SettingsEdit.installedPorts($0).first)
-      },
-      hasStaleWake: try settings.map { try SettingsEdit.hasStaleWake($0) } ?? false
+      }
     )
   }
 

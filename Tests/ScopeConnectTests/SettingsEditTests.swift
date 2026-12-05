@@ -23,7 +23,7 @@ struct SettingsEditTests {
   func noFile() throws {
     let written = try SettingsEdit.connected(nil, port: Self.port)
     let root = try JSONSpan.parse(written)
-    #expect(root["hooks"]?.members?.map(\.name) == HookWiring.allEvents)
+    #expect(root["hooks"]?.members?.map(\.name) == HookWiring.events)
     #expect(try SettingsEdit.installedPorts(written).count == HookWiring.events.count)
     #expect(String(decoding: written, as: UTF8.self).hasSuffix("}\n"))
   }
@@ -76,7 +76,7 @@ struct SettingsEditTests {
     let on = try connected(text)
     #expect(String(decoding: on, as: UTF8.self).contains("/usr/local/bin/audit.sh"))
     let root = try JSONSpan.parse(on)
-    #expect(root["hooks"]?.members?.map(\.name) == ["PreToolUse"] + HookWiring.allEvents)
+    #expect(root["hooks"]?.members?.map(\.name) == ["PreToolUse"] + HookWiring.events)
     try roundTrip(text)
   }
 

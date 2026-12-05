@@ -5,7 +5,6 @@ package enum ScopeURL {
 
   package enum Action: Sendable, Equatable {
     case show(session: String?)
-    case wake
   }
 
   package static func parse(_ url: URL) -> Action? {
@@ -14,7 +13,6 @@ package enum ScopeURL {
     // `ctxscope://show` puts the verb in the host, `ctxscope:show` in the path.
     let verb = parts.host ?? parts.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
     switch verb.lowercased() {
-    case "wake": return .wake
     case "show":
       let session = parts.queryItems?.first { $0.name == "session" }?.value
       return .show(session: session.flatMap(valid))
@@ -41,8 +39,6 @@ package enum ScopeURL {
 
   // Longer than a UUID.
   private static let maximumIDLength = 64
-
-  package static var wake: String { "\(scheme)://wake" }
 
   private static func isPlain(_ character: Character) -> Bool {
     character.isASCII

@@ -47,17 +47,14 @@ struct DefaultsTests {
     #expect(Defaults.fixedHomeSuite != UserDefaults.globalDomain)
   }
 
-  @Test("the two settings are whatever they are written into")
+  @Test("the focus is whatever it is written into")
   func settingsAreSeparate() {
     let settings = MemorySettings()
     let focus = FocusStore(defaults: settings)
-    let power = PowerStore(defaults: settings)
     let realFocus = UserDefaults.standard.string(forKey: FocusStore.key)
 
     focus.set("a-fixture-session")
-    power.set(off: true)
     #expect(focus.session == "a-fixture-session")
-    #expect(power.isOff)
     #expect(UserDefaults.standard.string(forKey: FocusStore.key) == realFocus)
 
     focus.set(nil)
@@ -89,10 +86,8 @@ struct FocusStoreTests {
     #expect(FocusStore(defaults: settings).session == "kept")
   }
 
-  @Test("the key is ctxscope's own, beside the power state")
+  @Test("the key is ctxscope's own")
   func keys() {
     #expect(FocusStore.key == "focus.session")
-    #expect(PowerStore.key == "power.isOff")
-    #expect(FocusStore.key != PowerStore.key)
   }
 }

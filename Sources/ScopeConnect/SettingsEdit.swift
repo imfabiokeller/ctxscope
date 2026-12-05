@@ -16,14 +16,6 @@ package enum SettingsEdit {
   private struct Handler {
     let event: String
     let url: JSONSpan?
-    let command: JSONSpan?
-  }
-
-  package static func hasStaleWake(_ data: Data) throws -> Bool {
-    try handlers(in: data).contains { handler in
-      guard let command = handler.command?.text else { return false }
-      return command != HookWiring.wakeCommand
-    }
   }
 
   private static func handlers(in data: Data) throws -> [Handler] {
@@ -33,8 +25,7 @@ package enum SettingsEdit {
     for event in root["hooks"]?.members ?? [] {
       for group in event.value.elements ?? [] {
         for handler in group["hooks"]?.elements ?? [] where HookWiring.isOurs(handler: handler) {
-          found.append(
-            Handler(event: event.name, url: handler["url"], command: handler["command"]))
+          found.append(Handler(event: event.name, url: handler["url"]))
         }
       }
     }
@@ -48,11 +39,8 @@ package enum SettingsEdit {
     while let splice = try misdirected(in: current, port: port) {
       current = SourceText.apply([splice], to: current)
     }
-    while let splice = try staleWake(in: current) {
-      current = SourceText.apply([splice], to: current)
-    }
     let layout = Layout(reading: current)
-    for event in HookWiring.allEvents {
+    for event in HookWiring.events {
       // Re-read per event: adding the first one to a file with no `hooks` block
       // writes the block with every event in it.
       guard !(try installedEvents(current)).contains(event) else { continue }
@@ -78,7 +66,7 @@ package enum SettingsEdit {
   private static func retire(in data: Data) throws -> Data {
     var current = data
     var touched: Set<String> = []
-    while let found = try ours(in: current, where: { !HookWiring.allEvents.contains($0) }) {
+    while let found = try ours(in: current, where: { !HookWiring.events.contains($0) }) {
       touched.insert(found.event)
       current = SourceText.apply([found.splice], to: current)
     }
@@ -88,14 +76,6 @@ package enum SettingsEdit {
       current = SourceText.apply([splice], to: current)
     }
     return current
-  }
-
-  private static func staleWake(in data: Data) throws -> TextSplice? {
-    guard
-      let command = try handlers(in: data).compactMap(\.command)
-        .first(where: { $0.text != HookWiring.wakeCommand })
-    else { return nil }
-    return TextSplice(range: command.range, text: "\"\(HookWiring.wakeCommand)\"")
   }
 
   private static func add(event: String, port: UInt16, to data: Data, layout: Layout) throws
@@ -116,7 +96,7 @@ package enum SettingsEdit {
     }
     guard let array = hooks[event] else {
       let splice = JSONEdit.add(member: event, to: hooks, in: data, layout: layout) { indent in
-        HookWiring.array(event: event, port: port, indent: indent, layout: layout)
+        HookWiring.array(port: port, indent: indent, layout: layout)
       }
       return SourceText.apply([splice], to: data)
     }
@@ -124,9 +104,7 @@ package enum SettingsEdit {
       throw Refusal.notReadable
     }
     let splice = JSONEdit.append(to: array, in: data, layout: layout) { indent in
-      event == HookWiring.wakeEvent
-        ? HookWiring.wakeGroup(indent: indent, layout: layout)
-        : HookWiring.group(port: port, indent: indent, layout: layout)
+      HookWiring.group(port: port, indent: indent, layout: layout)
     }
     return SourceText.apply([splice], to: data)
   }
